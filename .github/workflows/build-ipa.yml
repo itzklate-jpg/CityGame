@@ -48,6 +48,18 @@ jobs:
         with:
           lfs: false
 
+      - name: "1b. Move project files to the top level"
+        run: |
+          ls -la
+          if [ -d CityGame ] && [ ! -f project.godot ]; then
+            rm -rf CityGame/.github
+            shopt -s dotglob
+            mv CityGame/* .
+            rmdir CityGame
+          fi
+          ls -la
+          test -f project.godot || { echo "::error::project.godot not found"; exit 1; }
+
       - name: "2. Select newest stable Xcode"
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -94,11 +106,13 @@ jobs:
           ls "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
 
       - name: "7. Import project assets"
+        timeout-minutes: 10
         run: |
           "$GODOT" --headless --path . --import || true
           "$GODOT" --headless --path . --import || true
 
       - name: "8. Export iOS Xcode project (no signing)"
+        timeout-minutes: 15
         run: |
           mkdir -p build/ios
           if [ "$BUILD_TYPE" = "Debug" ]; then FLAG="--export-debug"; else FLAG="--export-release"; fi
@@ -178,6 +192,7 @@ jobs:
 
       - name: "15. Export web build for Safari (optional)"
         if: ${{ inputs.deploy_web }}
+        timeout-minutes: 15
         run: |
           mkdir -p build/web
           "$GODOT" --headless --path . --export-release "Web" build/web/index.html
